@@ -1,0 +1,19 @@
+# Java / Maven
+backend-java/target/
+backend-java/.mvn/wrapper/maven-wrapper.jar
+backend-java/.mvn/wrapper/maven-wrapper.properties
+backend-java/*.log
+backend-java/boot.log
+backend-java/startup_log.txt
+
+# IDE
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Local uploads / data
+uploads/
+backend-java/uploads/
