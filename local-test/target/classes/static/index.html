@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | SimpleStorage LocalTest</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        
+        :root {
+            --bg-color: #f5f5f5;
+            --text-color: #111827;
+            --sidebar-bg: #ffffff;
+            --border-color: #e5e7eb;
+            --primary-color: #2563eb;
+            --primary-hover: #1d4ed8;
+            --sidebar-mini-width: 72px;
+            --sidebar-full-width: 260px;
+        }
+
+        * { box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg-color); margin: 0; color: var(--text-color); display: flex; min-height: 100vh; }
+
+        /* Sidebar */
+        aside {
+            width: var(--sidebar-mini-width);
+            background-color: var(--sidebar-bg);
+            border-right: 1px solid var(--border-color);
+            padding: 16px 10px;
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            top: 0; left: 0; bottom: 0;
+            z-index: 1000;
+            transition: width 0.3s;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+        aside:hover { width: var(--sidebar-full-width); box-shadow: 10px 0 30px rgba(0,0,0,0.05); }
+
+        .sidebar-logo {
+            display: flex; align-items: center; gap: 12px;
+            font-size: 1.2rem; font-weight: 700; color: var(--primary-color);
+            margin-bottom: 30px; padding: 0 10px;
+        }
+        .sidebar-label { opacity: 0; transition: opacity 0.2s; }
+        aside:hover .sidebar-label { opacity: 1; }
+
+        nav { display: flex; flex-direction: column; gap: 8px; }
+        .nav-link {
+            display: flex; align-items: center; gap: 12px;
+            padding: 12px; border-radius: 8px; color: var(--text-color);
+            text-decoration: none; font-weight: 500; transition: background 0.2s;
+        }
+        .nav-link:hover { background: #f3f4f6; }
+        .nav-link.active { background: #eff6ff; color: var(--primary-color); }
+        .icon { font-size: 1.4rem; width: 32px; display: flex; justify-content: center; }
+
+        /* Main Content */
+        main { flex: 1; margin-left: var(--sidebar-mini-width); padding: 40px; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        h1 { margin: 0; font-size: 1.5rem; font-weight: 700; }
+
+        /* Upload Area */
+        .card { background: #fff; border-radius: 12px; border: 1px solid var(--border-color); padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        .upload-zone {
+            border: 2px dashed var(--border-color); border-radius: 12px;
+            padding: 40px; text-align: center; cursor: pointer; transition: all 0.2s;
+            background: #fafafa;
+        }
+        .upload-zone:hover { border-color: var(--primary-color); background: #f0f7ff; }
+        .btn {
+            background: var(--primary-color); color: white; border: none;
+            padding: 10px 24px; border-radius: 8px; font-weight: 600; cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn:hover { background: var(--primary-hover); }
+
+        /* Progress */
+        .progress-container { margin-top: 24px; display: none; }
+        .progress-bar { width: 100%; background: #eee; height: 8px; border-radius: 4px; overflow: hidden; }
+        .progress-fill { height: 100%; background: var(--primary-color); width: 0%; transition: width 0.1s; }
+        .progress-text { font-size: 0.875rem; color: #666; margin-top: 8px; }
+
+        /* File List */
+        .file-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin-top: 24px; }
+        .file-card {
+            background: #fff; border: 1px solid var(--border-color); border-radius: 12px;
+            padding: 16px; display: flex; flex-direction: column; gap: 12px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .file-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        .file-icon { font-size: 2rem; }
+        .file-info { font-size: 0.9rem; font-weight: 600; word-break: break-all; }
+        .download-btn {
+            text-align: center; text-decoration: none; background: #f3f4f6;
+            color: var(--text-color); padding: 8px; border-radius: 6px; font-size: 0.8rem;
+            font-weight: 600;
+        }
+        .download-btn:hover { background: var(--primary-color); color: white; }
+    </style>
+</head>
+<body>
+
+    <aside>
+        <div class="sidebar-logo">
+            <span>☰</span><span class="sidebar-label">SimpleStorage</span>
+        </div>
+        <nav>
+            <a href="#" class="nav-link active"><span class="icon">📁</span><span class="sidebar-label">My Files</span></a>
+            <a href="#" class="nav-link"><span class="icon">⚙️</span><span class="sidebar-label">Settings</span></a>
+            <div style="margin-top: auto;"></div>
+            <a href="#" class="nav-link" style="color: var(--error-color);"><span class="icon">🚪</span><span class="sidebar-label">Logout</span></a>
+        </nav>
+    </aside>
+
+    <main>
+        <div class="header">
+            <h1>My Files (LocalTest)</h1>
+            <button class="btn" onclick="document.getElementById('fileInput').click()">+ Upload File</button>
+        </div>
+
+        <div class="card">
+            <div class="upload-zone" id="dropZone">
+                <input type="file" id="fileInput" multiple style="display: none;" onchange="handleUpload(this.files)">
+                <div style="font-size: 3rem; margin-bottom: 10px;">☁️</div>
+                <p style="margin: 0; font-weight: 500;">Click to upload or drag and drop</p>
+                <p style="margin: 4px 0 0; color: #666; font-size: 0.85rem;">Local Test Version - No database required</p>
+            </div>
+
+            <div class="progress-container" id="progressContainer">
+                <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+                <div class="progress-text" id="progressText">0%</div>
+            </div>
+        </div>
+
+        <div class="file-grid" id="fileGrid">
+            <!-- Files will appear here -->
+        </div>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', loadFiles);
+
+        const dropZone = document.getElementById('dropZone');
+        dropZone.onclick = () => document.getElementById('fileInput').click();
+        dropZone.ondragover = (e) => { e.preventDefault(); dropZone.style.borderColor = 'var(--primary-color)'; };
+        dropZone.ondragleave = () => dropZone.style.borderColor = 'var(--border-color)';
+        dropZone.ondrop = (e) => {
+            e.preventDefault();
+            dropZone.style.borderColor = 'var(--border-color)';
+            handleUpload(e.dataTransfer.files);
+        };
+
+        async function handleUpload(files) {
+            if (!files || files.length === 0) return;
+            const progressContainer = document.getElementById('progressContainer');
+            const progressFill = document.getElementById('progressFill');
+            const progressText = document.getElementById('progressText');
+            progressContainer.style.display = 'block';
+
+            for (let file of files) {
+                await new Promise((resolve) => {
+                    const xhr = new XMLHttpRequest();
+                    xhr.open('POST', '/api/upload', true);
+                    xhr.upload.onprogress = (e) => {
+                        if (e.lengthComputable) {
+                            const percent = Math.round((e.loaded / e.total) * 100);
+                            progressFill.style.width = percent + '%';
+                            progressText.textContent = `Uploading ${file.name}: ${percent}%`;
+                        }
+                    };
+                    xhr.onload = resolve;
+                    const formData = new FormData();
+                    formData.append('file', file);
+                    xhr.send(formData);
+                });
+            }
+            progressText.textContent = 'All uploads complete!';
+            setTimeout(() => progressContainer.style.display = 'none', 2000);
+            loadFiles();
+        }
+
+        async function loadFiles() {
+            const grid = document.getElementById('fileGrid');
+            try {
+                const res = await fetch('/api/files');
+                const files = await res.json();
+                grid.innerHTML = files.map(f => `
+                    <div class="file-card">
+                        <div class="file-icon">${getFileIcon(f)}</div>
+                        <div class="file-info" title="${f}">${f}</div>
+                        <a href="/api/download/${f}" class="download-btn" target="_blank">Download</a>
+                    </div>
+                `).join('') || '<p style="grid-column: 1/-1; text-align: center; color: #666;">No files yet</p>';
+            } catch (e) { grid.innerHTML = 'Error loading files'; }
+        }
+
+        function getFileIcon(name) {
+            const ext = name.split('.').pop().toLowerCase();
+            if (['jpg','jpeg','png','gif'].includes(ext)) return '🖼️';
+            if (['mp4','mov','avi'].includes(ext)) return '🎬';
+            if (['mp3','wav'].includes(ext)) return '🎵';
+            if (['pdf','doc','docx'].includes(ext)) return '📄';
+            return '📄';
+        }
+    </script>
+</body>
+</html>

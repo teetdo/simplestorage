@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Báo Cáo | SimpleStorage</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* Report specific styles to ensure it looks good within the standard layout */
+        .report-content {
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+            color: var(--text-color);
+        }
+
+        .report-section {
+            display: none;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        .report-section.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .report-content h1 { font-size: 2rem; color: var(--text-color); margin-bottom: 24px; border-bottom: 2px solid var(--border-color); padding-bottom: 12px; font-weight: 700; }
+        .report-content h2 { font-size: 1.5rem; color: var(--text-color); margin: 32px 0 16px; font-weight: 600; }
+        .report-content h3 { font-size: 1.1rem; color: var(--primary-color); margin-bottom: 12px; font-weight: 600; }
+        .report-content p { margin-bottom: 16px; color: var(--muted-color); font-size: 1rem; line-height: 1.6; }
+
+        /* Cards & Grid */
+        .report-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+
+        .report-card {
+            background: var(--surface-color);
+            border-radius: 8px;
+            padding: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border: 1px solid var(--border-color);
+        }
+
+        .report-card-full { grid-column: 1 / -1; }
+
+        .report-content ul { margin-left: 20px; margin-bottom: 16px; color: var(--muted-color); }
+        .report-content li { margin-bottom: 8px; line-height: 1.6; }
+        
+        .report-content code {
+            background: rgba(0,0,0,0.05);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: Consolas, Monaco, monospace;
+            font-size: 0.9em;
+            color: #d946ef;
+        }
+
+        [data-theme="dark"] .report-content code {
+            background: rgba(255,255,255,0.1);
+            color: #f472b6;
+        }
+
+        .report-img-container {
+            margin: 24px 0;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            overflow: hidden;
+            background: #fff;
+            padding: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            text-align: center;
+        }
+        
+        .report-img-container img {
+            max-width: 100%;
+            height: auto;
+            display: inline-block;
+        }
+
+        .qa-box {
+            background: var(--surface-color);
+            border-left: 4px solid var(--primary-color);
+            padding: 16px 20px;
+            margin-bottom: 24px;
+            border-radius: 0 8px 8px 0;
+        }
+        
+        .qa-box h4 {
+            color: var(--text-color);
+            margin-bottom: 8px;
+            font-size: 1rem;
+        }
+
+        /* Report Table */
+        .report-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 24px;
+            background: var(--surface-color);
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border: 1px solid var(--border-color);
+        }
+        .report-table th, .report-table td {
+            padding: 12px 16px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-color);
+        }
+        .report-table th { background-color: rgba(0,0,0,0.02); font-weight: 600; }
+        [data-theme="dark"] .report-table th { background-color: rgba(255,255,255,0.02); }
+        .report-table tr:last-child td { border-bottom: none; }
+        .report-table tr:hover { background-color: rgba(0,0,0,0.01); }
+        [data-theme="dark"] .report-table tr:hover { background-color: rgba(255,255,255,0.01); }
+
+        /* Report internal navigation */
+        .report-nav {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 24px;
+            overflow-x: auto;
+            padding-bottom: 10px;
+        }
+
+        .report-nav-item {
+            padding: 8px 16px;
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            cursor: pointer;
+            white-space: nowrap;
+            font-size: 0.9rem;
+            color: var(--muted-color);
+            transition: all 0.2s;
+        }
+
+        .report-nav-item:hover {
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+        }
+
+        .report-nav-item.active {
+            background: var(--primary-color);
+            color: #fff;
+            border-color: var(--primary-color);
+        }
+
+        @media (max-width: 768px) {
+            .report-content { padding: 10px; }
+            .report-content h1 { font-size: 1.5rem; }
+            .report-grid { grid-template-columns: 1fr; }
+            .report-nav-item { padding: 6px 12px; font-size: 0.85rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <!-- Sidebar -->
+    <aside id="sidebar">
+        <div class="sidebar-logo" onclick="toggleSidebar()">
+            <span class="icon">☰</span>
+            <span class="sidebar-label sidebar-logo-text">SimpleStorage</span>
+        </div>
+        <nav>
+            <a href="dashboard.html" class="nav-link"><span class="icon">📁</span><span class="sidebar-label">My Files</span></a>
+            <a href="index.html" class="nav-link"><span class="icon">📰</span><span class="sidebar-label">Posts</span></a>
+            <a href="chat.html" class="nav-link"><span class="icon">💬</span><span class="sidebar-label">Community Chat</span></a>
+            <a href="profile.html" class="nav-link"><span class="icon">👤</span><span class="sidebar-label">My Profile</span></a>
+            <a href="admin.html" class="nav-link hidden admin-only"><span class="icon">🛡</span><span class="sidebar-label">Admin Panel</span></a>
+            <a href="report.html" class="nav-link active"><span class="icon">📊</span><span class="sidebar-label">Báo cáo</span></a>
+        </nav>
+        <div class="sidebar-footer">
+            <button onclick="toggleTheme()" class="nav-link"><span class="icon">🌓</span><span class="sidebar-label">Toggle Mode</span></button>
+            <button id="logoutBtn" onclick="logout()" class="nav-link logout-only" style="color:var(--error-color)"><span class="icon">🚪</span><span class="sidebar-label">Logout</span></button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main>
+        <!-- Toolbar -->
+        <div class="toolbar">
+            <button class="mobile-menu-btn" onclick="toggleSidebar()">☰</button>
+            <h2 style="flex:1;">Báo Cáo Hệ Thống</h2>
+        </div>
+
+        <div class="report-content">
+            
+            <div class="report-nav">
+                <div class="report-nav-item active" onclick="showReportSection('intro')">Tổng quan</div>
+                <div class="report-nav-item" onclick="showReportSection('architecture')">Kiến trúc</div>
+                <div class="report-nav-item" onclick="showReportSection('security')">Bảo mật</div>
+                <div class="report-nav-item" onclick="showReportSection('rules')">Quy tắc Nghiệp vụ</div>
+                <div class="report-nav-item" onclick="showReportSection('social')">Hệ thống Xã hội</div>
+                <div class="report-nav-item" onclick="showReportSection('tech')">Công nghệ</div>
+                <div class="report-nav-item" onclick="showReportSection('perf')">Tối ưu & Hiệu năng</div>
+            </div>
+
+            <!-- OVERVIEW -->
+            <section id="intro" class="report-section active">
+                <h1>Tổng quan Hệ thống SimpleStorage</h1>
+                <p>Báo cáo này cung cấp cái nhìn toàn diện về toàn bộ vòng đời, kiến trúc và các mô-đun cốt lõi của nền tảng SimpleStorage. Đây không chỉ là một ứng dụng lưu trữ đám mây đơn thuần, mà là một hệ sinh thái tích hợp bao gồm Lưu trữ, Tương tác cộng đồng và Quản trị tập trung.</p>
+                
+                <div class="report-grid">
+                    <div class="report-card report-card-full">
+                        <h3>Các Phân hệ Chính (Core Modules)</h3>
+                        <ul>
+                            <li><strong>Identity & Access Management (IAM):</strong> Hệ thống đăng ký, đăng nhập, phân quyền (Pending, User, Admin) và quản lý hồ sơ cá nhân (Profile).</li>
+                            <li><strong>File Management System:</strong> Nền tảng lõi cho phép tạo cây thư mục đệ quy, tải lên, tải xuống, xem trước (Preview), chia sẻ công khai (Public Link), tái cấu trúc (Cut/Paste) và quản lý thùng rác (Trash).</li>
+                            <li><strong>Community & Social:</strong> Tính năng tương tác cộng đồng bao gồm Hệ thống bài đăng (Posts) và Nhắn tin thời gian thực (Community Chat).</li>
+                            <li><strong>Admin Dashboard:</strong> Phân hệ quản trị cấp cao dành cho quản trị viên, theo dõi Log hệ thống, phê duyệt người dùng và thực thi các bảo trì hệ thống (Migration).</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="qa-box">
+                    <h4>Phân tích thiết kế: Tại sao lại gộp chung File Storage và Social Network vào một hệ thống?</h4>
+                    <p>Khác biệt cốt lõi của SimpleStorage so với các giải pháp lưu trữ truyền thống là tính "kết nối". Bằng cách gộp chung vào một kiến trúc Monolithic (Nguyên khối), dữ liệu người dùng (Hồ sơ, Tệp tin) có thể được tham chiếu trực tiếp bởi các bài đăng và tin nhắn mà không cần qua các API bên thứ 3 phức tạp. Điều này cho phép người dùng dễ dàng đính kèm tài nguyên trực tiếp từ kho lưu trữ của họ vào diễn đàn cộng đồng, chia sẻ ngữ cảnh mà không làm nhân bản dữ liệu, tối ưu cả về không gian lưu trữ lẫn hiệu năng truy xuất.</p>
+                </div>
+            </section>
+
+            <!-- ARCHITECTURE -->
+            <section id="architecture" class="report-section">
+                <h1>Kiến trúc & Cơ sở dữ liệu</h1>
+                
+                <h2>Sơ đồ Thực thể Liên kết (ERD)</h2>
+                <div class="report-img-container">
+                    <img src="erd.png" alt="SimpleStorage Entity Relationship Diagram">
+                </div>
+                
+                <div class="report-grid">
+                    <div class="report-card">
+                        <h3>Cấu trúc Cây Thư mục (Adjacency List)</h3>
+                        <p>Hệ thống mô phỏng hệ thống tệp tin của hệ điều hành thông qua mô hình <strong>Adjacency List</strong>. Mỗi bảng <code>Folder</code> lưu một liên kết tham chiếu tới chính nó (<code>parent_id</code>).</p>
+                        <div class="qa-box" style="margin-top: 15px; padding: 12px; font-size: 0.9rem;">
+                            <h4>Tại sao không dùng Closure Table hay Nested Set?</h4>
+                            <p>Các thao tác thường gặp nhất của SimpleStorage là <strong>hiển thị các tệp trong thư mục hiện tại</strong> (truy vấn 1 cấp) và <strong>di chuyển thư mục</strong> (chỉ đổi 1 khoá ngoại). Adjacency List thực hiện hai thao tác này cực kỳ xuất sắc (O(1) cho cập nhật). Nếu dùng Nested Set, việc di chuyển thư mục đòi hỏi tính toán lại hàng loạt Left/Right index toàn bảng, gây nghẽn cổ chai (Bottleneck) lớn.</p>
+                        </div>
+                    </div>
+
+                    <div class="report-card">
+                        <h3>Chiến lược Lưu trữ Kép (Dual-Storage Architecture)</h3>
+                        <p>Ứng dụng triển khai một lớp trung gian (Storage Abstraction) cho phép quản lý vòng đời tệp tin dựa trên hai nền tảng:</p>
+                        <ul>
+                            <li><strong>Disk Storage (Chủ đạo):</strong> Dữ liệu được ghi trực tiếp vào ổ đĩa vật lý (Ví dụ: <code>E:\ServerData</code>). Hệ thống sinh UUID để chống trùng lặp tên tệp. Tránh việc Database bị phình to.</li>
+                            <li><strong>BLOB Fallback:</strong> Cung cấp tính tương thích ngược cho dữ liệu cũ (lưu dưới dạng nhị phân <code>LONGBLOB</code> trong MySQL). Logic ở Backend sẽ tự động phát hiện và luân chuyển cơ chế đọc (Stream) phù hợp.</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECURITY -->
+            <section id="security" class="report-section">
+                <h1>Bảo mật & Phân quyền</h1>
+
+                <div class="report-grid">
+                    <div class="report-card">
+                        <h3>Xác thực Phi trạng thái (JWT Authentication)</h3>
+                        <p>Thay vì sử dụng Session Stateful của Spring (JSESSIONID), hệ thống dựa hoàn toàn vào <strong>JSON Web Token (JWT)</strong>:</p>
+                        <ul>
+                            <li><strong>Bảo vệ mật khẩu:</strong> Sử dụng thuật toán băm một chiều BCrypt kết hợp Salt ngẫu nhiên.</li>
+                            <li><strong>Truyền tải:</strong> Token được truyền qua <code>Authorization: Bearer</code> Header đối với các Request API chuẩn.</li>
+                            <li><strong>Xử lý các thẻ HTML tĩnh (img, video):</strong> Giao diện Frontend tự động đồng bộ (Sync) Token từ <code>localStorage</code> vào Cookie (HttpOnly/Client-side). Filter nội bộ của Backend được tuỳ biến để giải mã JWT từ cả Header lẫn Cookie, đảm bảo các tài nguyên media được kiểm soát truy cập nghiêm ngặt.</li>
+                        </ul>
+                    </div>
+
+                    <div class="report-card">
+                        <h3>Kiểm soát Truy cập Dựa trên Vai trò (RBAC)</h3>
+                        <p>Chu trình gia nhập của người dùng được kiểm soát qua máy trạng thái 3 cấp (Role State Machine):</p>
+                        <ol>
+                            <li><strong>PENDING:</strong> Đăng ký thành công nhưng bị khoá mọi API thao tác, yêu cầu sự can thiệp từ quản trị viên. Tránh spam và bot đăng ký hàng loạt.</li>
+                            <li><strong>USER:</strong> Được cấp phép thao tác trong không gian tài nguyên riêng biệt. Tài nguyên giữa các User bị cô lập hoàn toàn (Multi-tenancy isolation theo <code>user_id</code>).</li>
+                            <li><strong>ADMIN:</strong> Có quyền định tuyến vào Admin Dashboard, quản lý người dùng (xóa, phê duyệt, phân quyền) và xem Logs tập trung.</li>
+                        </ol>
+                    </div>
+                </div>
+
+                <div class="qa-box">
+                    <h4>Phân tích thiết kế: Chiến lược bảo vệ tệp chia sẻ công khai (Insecure Direct Object Reference Prevention)</h4>
+                    <p>Nếu URL chia sẻ file sử dụng Database ID tuần tự (ví dụ: <code>/api/files/download/123</code>), kẻ tấn công có thể dễ dàng đoán được các ID 124, 125... để truy cập tệp tin nội bộ. SimpleStorage giải quyết vấn đề này bằng cách kết hợp cơ chế Cờ cấp phép (<code>visibility = public</code>) và <strong>Slug ngẫu nhiên</strong> (Ví dụ: <code>/api/files/d/a8f1b...</code>). Việc sử dụng mã UUID đã mã hoá làm đường dẫn bảo vệ danh tính thực của File ID trong cơ sở dữ liệu và khiến việc "brute-force" ID trở nên bất khả thi theo mặt toán học.</p>
+                </div>
+            </section>
+
+            <!-- RULES -->
+            <section id="rules" class="report-section">
+                <h1>Quy tắc Nghiệp vụ Cốt lõi (Core Business Rules)</h1>
+                
+                <table class="report-table">
+                    <thead>
+                        <tr>
+                            <th>Phân hệ</th>
+                            <th>Quy tắc & Giải pháp Triển khai</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Hạn ngạch Lưu trữ<br>(Storage Quotas)</strong></td>
+                            <td>Giới hạn tổng dung lượng tệp tải lên (ví dụ: 100MB cho User thường).<br>
+                            <em>Giải pháp:</em> Sử dụng Aggregation Query (<code>SUM(file_size) WHERE user_id=? AND trashed=false</code>). Việc tính toán tổng động theo thời gian thực (Real-time Calculation) ngăn chặn triệt để tình trạng lệch dữ liệu (Data Drift) thường gặp ở kiến trúc Denormalized.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Thùng rác & Xóa mềm<br>(Soft-Delete System)</strong></td>
+                            <td>Mọi lệnh Xóa (từ User) chỉ lật trạng thái cờ <code>trashed=true</code> và ghi lại <code>trashedAt</code>.<br>
+                            <em>Giải pháp:</em> Khi xóa một Thư mục cha, hệ thống dùng Đệ quy (Recursion) ở tầng Application để đánh dấu toàn bộ thư mục và tệp con. Điều này tốn chi phí lúc Write nhưng giúp các lệnh Read ở My Files đạt hiệu năng tối ưu (chỉ cần truy vấn <code>WHERE trashed=false</code>, không cần JOIN phức tạp).</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Dọn rác tự động<br>(Garbage Collection)</strong></td>
+                            <td>Tệp tin nằm trong thùng rác vượt quá giới hạn (30 ngày) cần được xóa hoàn toàn để giải phóng ổ cứng.<br>
+                            <em>Giải pháp:</em> Tích hợp <code>@Scheduled</code> Cron Job chạy ngầm hàng đêm lúc 2:00 sáng. Quy trình: Xóa tệp vật lý (Disk) -> Xóa bản ghi (DB). Thiết kế đảm bảo nếu việc xóa file vật lý thất bại, DB vẫn bảo lưu tham chiếu để xử lý sau.</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Di chuyển Tệp<br>(Cut & Paste)</strong></td>
+                            <td>Yêu cầu di chuyển tệp ngay lập tức bất kể tệp nặng 1MB hay 100GB.<br>
+                            <em>Giải pháp:</em> Triển khai con trỏ logic (Logical Pointer). Tệp vật lý hoàn toàn đứng im. Backend chỉ cập nhật duy nhất trường <code>folder_id</code> (với tệp) hoặc <code>parent_id</code> (với thư mục). Độ phức tạp thời gian luôn là O(1).</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <!-- SOCIAL -->
+            <section id="social" class="report-section">
+                <h1>Hệ thống Cộng đồng & Xã hội</h1>
+
+                <div class="report-grid">
+                    <div class="report-card">
+                        <h3>Community Posts (Diễn đàn)</h3>
+                        <p>Ứng dụng không chỉ là nơi lưu trữ cá nhân mà còn sở hữu một trang mạng xã hội vi mô (Micro-forum). Mỗi bài đăng (Post) liên kết trực tiếp với <code>User</code>. Trọng tâm thiết kế nhằm kích thích chia sẻ kiến thức, tài liệu và các liên kết file công khai (Public Link) giữa các cá nhân trong cùng nền tảng. Hệ thống thiết kế nguyên khối (Monolith) cho phép truy vấn JOIN thông tin User Profile cực kỳ nhanh chóng.</p>
+                    </div>
+
+                    <div class="report-card">
+                        <h3>Community Chat (Nhắn tin thời gian thực)</h3>
+                        <p>Một luồng hội thoại chung nơi mọi người dùng (đã được duyệt) có thể tương tác.</p>
+                        <div class="qa-box" style="margin-top: 15px; background: transparent; border-left-color: var(--warning-color); padding: 0 0 0 12px; margin-bottom: 0;">
+                            <h4>Thiết kế luồng Chat: HTTP Polling vs WebSockets</h4>
+                            <p>Hệ thống hiện tại sử dụng HTTP Polling kết hợp REST API (gọi lại API theo chu kỳ ngắn) để tải tin nhắn. Trong bối cảnh số lượng kết nối đồng thời (Concurrent Connections) chưa lớn, HTTP Polling hoàn toàn đáp ứng được và làm đơn giản hoá hạ tầng (không cần duy trì kết nối TCP mở liên tục). Khi quy mô tăng lên, tầng Application đã được module hóa tốt, sẵn sàng thay thế Transport Layer bằng WebSockets (kết hợp với Redis Pub/Sub) mà không làm vỡ các Service lõi (Core Business Services).</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TECH -->
+            <section id="tech" class="report-section">
+                <h1>Quyết định Công nghệ Kỹ thuật</h1>
+                
+                <div class="qa-box" style="margin-bottom: 24px;">
+                    <h4>Tại sao sử dụng Frontend bằng Vanilla JavaScript và HTML Thuần thay vì React/Vue?</h4>
+                    <p>Nhiều nền tảng hiện đại phụ thuộc quá nhiều vào các bộ công cụ xây dựng (Build Tools, Webpack, Vite) và thư viện Virtual DOM, dẫn đến sự cồng kềnh (Bloat) không cần thiết đối với một ứng dụng thiên về nghiệp vụ Data (Data-heavy). Quyết định chọn Vanilla JS cho phép:</p>
+                    <ul>
+                        <li>Giao diện cực nhẹ, thời gian tải (Load Time) gần như tức thì.</li>
+                        <li>Sự kết hợp hoàn hảo với Spring Boot Static Resource Handler, biến toàn bộ ứng dụng thành 1 gói Jar (Single Executable Jar).</li>
+                        <li>Khả năng tuỳ biến sâu tới DOM (ví dụ: hệ thống Custom Modal bằng Promise) mà không phải gò bó trong vòng đời (Lifecycle) phức tạp của React.</li>
+                    </ul>
+                </div>
+
+                <div class="report-grid">
+                    <div class="report-card">
+                        <h3>Backend Ecosystem</h3>
+                        <ul>
+                            <li><strong>Spring Boot 3.x:</strong> Nền tảng lõi. Cung cấp Inversion of Control (IoC), Dependency Injection, và cấu hình tự động (Auto-configuration) giúp hệ thống dễ bảo trì, dễ mở rộng (Scalability).</li>
+                            <li><strong>Spring Security:</strong> Tiêu chuẩn công nghiệp về bảo mật Java. Quản lý xác thực, cấp phép theo tuyến đường (Route-level Authorization).</li>
+                            <li><strong>Spring Data JPA:</strong> Trừu tượng hoá các thao tác truy vấn CSDL, sử dụng Hibernate ORM ẩn giấu sự phức tạp của SQL, đảm bảo tính chống rò rỉ dữ liệu (SQL Injection prevention).</li>
+                        </ul>
+                    </div>
+
+                    <div class="report-card">
+                        <h3>Frontend Tooling & Design</h3>
+                        <ul>
+                            <li><strong>CSS Custom Properties (Variables):</strong> Được sử dụng để xây dựng hệ thống Theming (Light/Dark mode) động mà không cần quá trình biên dịch lại CSS (Sass/Less).</li>
+                            <li><strong>Fetch API & ES6 Promises:</strong> Toàn bộ giao tiếp mạng được viết theo cú pháp <code>async/await</code> hiện đại, xử lý bất đồng bộ triệt để mà không chặn luồng chính (Main thread) của trình duyệt.</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PERFORMANCE -->
+            <section id="perf" class="report-section">
+                <h1>Chiến lược Tối ưu hoá Hệ thống</h1>
+                
+                <div class="report-grid">
+                    <div class="report-card report-card-full">
+                        <h3>Giải cứu JVM Heap: Loại bỏ Eager Fetching cho LONGBLOB</h3>
+                        <p><strong>Vấn đề:</strong> Trước đây, dữ liệu nhị phân của các tệp cũ (Legacy Files) được ánh xạ trực tiếp vào thực thể <code>FileEntity</code> thông qua thuộc tính <code>@Lob private byte[] data;</code>. Do đặc thù của Hibernate, trường này thường xuyên bị tải toàn bộ vào RAM (Eager Load) mỗi khi gọi danh sách tệp, dẫn đến việc tiêu tốn hàng Gigabytes RAM ngay cả khi chỉ duyệt thư mục.</p>
+                        <p><strong>Giải pháp Kiến trúc:</strong></p>
+                        <ul>
+                            <li>Gỡ bỏ hoàn toàn việc ánh xạ cột <code>data</code> khỏi vòng đời quản lý thực thể (Entity Life-cycle) của <code>FileEntity</code>.</li>
+                            <li>Khai báo một <strong>Native SQL Query</strong> (<code>SELECT data FROM files WHERE id = ?</code>) bên trong <code>FileRepository</code>.</li>
+                            <li>Khi có yêu cầu tải xuống tệp Legacy, <code>FileStorageService</code> sẽ gọi trực tiếp Native Query này để stream dữ liệu nhị phân xuống client. Quá trình này đảm bảo dữ liệu LOB khổng lồ chỉ được nạp vào bộ nhớ <em>khi và chỉ khi</em> có truy vấn tải về chủ đích.</li>
+                        </ul>
+                    </div>
+
+                    <div class="report-card">
+                        <h3>Bộ đệm tải lên (Multipart Size Threshold)</h3>
+                        <p>Với các tệp tải lên có dung lượng lớn, việc giữ chúng trong RAM trước khi xử lý (hoặc lưu đĩa) là nguyên nhân gây tràn bộ nhớ. Hệ thống cấu hình thuộc tính <code>spring.servlet.multipart.file-size-threshold=2KB</code>, bắt buộc Tomcat ghi ngay lập tức các tệp tải lên lớn hơn 2KB ra dạng tệp tạm (temp files) trên ổ cứng vật lý. Tối đa hoá sự ổn định của máy chủ.</p>
+                    </div>
+
+                    <div class="report-card">
+                        <h3>Tối ưu Truy vấn đếm dung lượng</h3>
+                        <p>Việc tính toán dung lượng khả dụng của người dùng không sử dụng cấu trúc Denormalization (cộng trừ trực tiếp vào cột total_size của user) nhằm tránh tình trạng sai lệch (Data Drift) theo thời gian. Thay vào đó, áp dụng hàm tập hợp (Aggregation) <code>SUM</code> với cờ <code>trashed = false</code>. Cơ sở dữ liệu được đánh index tốt đảm bảo độ phức tạp truy vấn tối thiểu mà vẫn duy trì tính toàn vẹn dữ liệu tuyệt đối.</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+</div>
+
+<script src="app.js?v=4"></script>
+<script>
+    function showReportSection(id) {
+        document.querySelectorAll('.report-section').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.report-nav-item').forEach(el => el.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        event.currentTarget.classList.add('active');
+    }
+</script>
+</body>
+</html>

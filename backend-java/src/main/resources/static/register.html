@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SimpleStorage | Sign Up</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div class="login-page">
+        <div class="login-card">
+            <h2 style="margin-bottom: 5px;">Create Account</h2>
+
+            <form id="registerForm">
+                <div>
+                    <label style="font-size: 0.9rem;">Username</label>
+                    <input type="text" id="regUsername" class="input-field" placeholder="Choose a username" required>
+                </div>
+
+                <div>
+                    <label style="font-size: 0.9rem;">Password</label>
+                    <input type="password" id="regPassword" class="input-field" placeholder="••••••••" required>
+                </div>
+
+                <div>
+                    <label style="font-size: 0.9rem;">Repeat Password</label>
+                    <input type="password" id="regRepeatPassword" class="input-field" placeholder="••••••••" required>
+                </div>
+
+                <div id="regMessage" class="hidden" style="margin-bottom: 15px; font-size: 0.85rem;"></div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Sign Up</button>
+            </form>
+
+            <div
+                style="margin-top: 20px; font-size: 0.9rem; text-align: center; display: flex; flex-direction: column; gap: 12px;">
+                <p>Already have an account? <a href="login.html" style="color: var(--primary-color);">Login</a></p>
+				<button onclick="toggleTheme()" class="btn btn-sm">🌓 Toggle Theme</button>
+                <a href="index.html" class="btn btn-sm" style="text-decoration: none;">📰 Back to Posts</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js?v=3"></script>
+    <script>
+        document.getElementById('registerForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('regUsername').value;
+            const password = document.getElementById('regPassword').value;
+            const repeatPassword = document.getElementById('regRepeatPassword').value;
+            const msg = document.getElementById('regMessage');
+
+            if (password !== repeatPassword) {
+                msg.classList.remove('hidden');
+                msg.textContent = 'Passwords do not match!';
+                msg.style.color = 'var(--error-color)';
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/auth/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                const data = await response.json();
+
+                msg.classList.remove('hidden');
+                msg.textContent = data.message || (response.ok ? 'Registered' : 'Error');
+                msg.style.color = response.ok ? 'var(--success-color)' : 'var(--error-color)';
+
+                if (response.ok) {
+                    setTimeout(() => window.location.href = 'index.html', 1500);
+                }
+            } catch (err) {
+                msg.classList.remove('hidden');
+                msg.textContent = 'Server error or network issue';
+                msg.style.color = 'var(--error-color)';
+            }
+        };
+    </script>
+</body>
+
+</html>

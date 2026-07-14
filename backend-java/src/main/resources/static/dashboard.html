@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Files | SimpleStorage</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app-container">
+    <!-- Sidebar -->
+    <aside id="sidebar">
+        <div class="sidebar-logo" onclick="toggleSidebar()">
+            <span class="icon">☰</span>
+            <span class="sidebar-label sidebar-logo-text">SimpleStorage</span>
+        </div>
+        <nav>
+            <a href="dashboard.html" class="nav-link active"><span class="icon">📁</span><span class="sidebar-label">My Files</span></a>
+            <a href="javascript:void(0)" onclick="loadTrash()" class="nav-link"><span class="icon">🗑</span><span class="sidebar-label">Trash</span></a>
+            <a href="index.html" class="nav-link"><span class="icon">📰</span><span class="sidebar-label">Posts</span></a>
+            <a href="chat.html" class="nav-link"><span class="icon">💬</span><span class="sidebar-label">Community Chat</span></a>
+            <a href="profile.html" class="nav-link"><span class="icon">👤</span><span class="sidebar-label">My Profile</span></a>
+            <a href="admin.html" class="nav-link hidden admin-only"><span class="icon">🛡</span><span class="sidebar-label">Admin Panel</span></a>
+            <a href="report.html" class="nav-link"><span class="icon">📊</span><span class="sidebar-label">Báo cáo</span></a>
+        </nav>
+        <div class="sidebar-footer">
+            <button onclick="toggleTheme()" class="nav-link"><span class="icon">🌓</span><span class="sidebar-label">Toggle Mode</span></button>
+            <button id="logoutBtn" onclick="logout()" class="nav-link logout-only" style="color:var(--error-color)"><span class="icon">🚪</span><span class="sidebar-label">Logout</span></button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main>
+        <!-- Toolbar -->
+        <div class="toolbar">
+            <button class="mobile-menu-btn" onclick="toggleSidebar()">☰</button>
+            <h2 style="flex:1;">My Files</h2>
+            <div class="view-toggle">
+                <button class="view-btn" data-view="list" onclick="setView('list')" title="List view">☰</button>
+                <button class="view-btn" data-view="grid" onclick="setView('grid')" title="Grid view">⊞</button>
+            </div>
+            <select class="input-field" style="width:auto;margin:0;" onchange="changeSortBy(this.value)">
+                <option value="name">Sort: Name</option>
+                <option value="date">Sort: Date</option>
+            </select>
+            <button onclick="toggleSortDir()" class="btn btn-sm" id="sortDirBtn">↑ Asc</button>
+            <button onclick="pasteItem()" class="btn btn-primary" id="pasteBtn" style="display:none;background:#16a34a;border-color:#16a34a;">📋 Paste</button>
+            <button onclick="createNewFolder()" class="btn">+ Folder</button>
+            <label class="btn btn-primary" for="fileUpload" style="cursor:pointer;">
+                ↑ Upload
+                <input type="file" id="fileUpload" class="hidden" multiple onchange="handleUpload(this)">
+            </label>
+        </div>
+
+        <!-- Breadcrumb -->
+        <div class="breadcrumb" id="breadcrumb"></div>
+
+        <!-- Storage Quota Bar -->
+        <div style="margin: 8px 0 16px 0;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                <span style="font-size:13px;font-weight:500;color:var(--text-color);">Storage Quota</span>
+                <span id="storageText" style="font-size:12px;color:var(--muted-color);">Loading...</span>
+            </div>
+            <div class="storage-bar-container" style="background:var(--border-color);border-radius:4px;height:8px;overflow:hidden;">
+                <div id="storageBar" class="storage-bar-fill" style="width:0%;height:100%;background:var(--primary-color);transition:width 0.3s;"></div>
+            </div>
+        </div>
+
+        <!-- Upload Progress -->
+        <div id="uploadList" style="margin-bottom:10px;"></div>
+
+        <!-- File Container -->
+        <div id="fileList"></div>
+    </main>
+</div>
+
+<!-- Custom Folder Name Dialog -->
+<div id="folderDialog" class="dialog-overlay hidden">
+    <div class="dialog-box">
+        <h3>📁 New Folder</h3>
+        <input type="text" id="folderNameInput" class="input-field" placeholder="Folder name..." maxlength="80">
+        <div class="dialog-actions">
+            <button class="btn" onclick="document.getElementById('folderDialog').classList.add('hidden')">Cancel</button>
+            <button class="btn btn-primary" onclick="confirmCreateFolder()">Create</button>
+        </div>
+    </div>
+</div>
+
+<script src="app.js?v=3"></script>
+<script>
+    document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active', b.dataset.view === currentView));
+
+    function changeSortBy(val) { _sortBy = val; renderCurrentFiles(); }
+    function toggleSortDir() {
+        _sortDir *= -1;
+        document.getElementById('sortDirBtn').textContent = _sortDir === 1 ? '↑ Asc' : '↓ Desc';
+        renderCurrentFiles();
+    }
+
+    function createNewFolder() {
+        const dialog = document.getElementById('folderDialog');
+        document.getElementById('folderNameInput').value = '';
+        dialog.classList.remove('hidden');
+        setTimeout(() => document.getElementById('folderNameInput').focus(), 50);
+    }
+
+    document.getElementById('folderNameInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') confirmCreateFolder();
+        if (e.key === 'Escape') document.getElementById('folderDialog').classList.add('hidden');
+    });
+
+    document.getElementById('folderDialog').addEventListener('click', (e) => {
+        if (e.target === document.getElementById('folderDialog'))
+            document.getElementById('folderDialog').classList.add('hidden');
+    });
+
+    async function confirmCreateFolder() {
+        const name = document.getElementById('folderNameInput').value.trim();
+        if (!name) return;
+        document.getElementById('folderDialog').classList.add('hidden');
+        const res = await fetch(`${API_URL}/files/folder`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+            body: JSON.stringify({ name, parentId: state.currentFolderId })
+        });
+        if (res.ok) { showToast('Folder created', 'success'); loadFiles(); }
+        else showToast('Failed to create folder', 'error');
+    }
+
+    async function handleUpload(input) {
+        const files = Array.from(input.files);
+        for (const file of files) {
+            await uploadFileWithProgress(file, state.currentFolderId);
+        }
+        input.value = '';
+        loadFiles();
+    }
+
+    // Drag and Drop
+    const mainArea = document.querySelector('main');
+    mainArea.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        mainArea.style.outline = '2px dashed var(--primary-color)';
+    });
+    mainArea.addEventListener('dragleave', () => mainArea.style.outline = '');
+    mainArea.addEventListener('drop', async (e) => {
+        e.preventDefault();
+        mainArea.style.outline = '';
+        const files = Array.from(e.dataTransfer.files);
+        if (files.length > 0) {
+            for (const file of files) await uploadFileWithProgress(file, state.currentFolderId);
+            loadFiles();
+        }
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel | SimpleStorage</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; margin-bottom: 24px; }
+        .stat-card { background: var(--surface-color); border: 1px solid var(--border-color); border-radius: 8px; padding: 16px; }
+        .stat-label { font-size: 12px; color: var(--muted-color); margin-bottom: 4px; }
+        .stat-value { font-size: 1.3rem; font-weight: 600; }
+        .progress { background: var(--border-color); border-radius: 4px; height: 6px; margin-top: 8px; }
+        .progress-bar { height: 6px; border-radius: 4px; background: var(--primary-color); transition: width 0.4s; }
+        .log-row { padding: 7px 12px; border-bottom: 1px solid var(--border-color); font-size: 12px; display: flex; gap: 14px; }
+        .section-title { font-size: 0.95rem; font-weight: 600; margin-bottom: 14px; }
+        .role-limits-grid { display: grid; grid-template-columns: 80px 1fr 1fr 1fr; gap: 8px; align-items: center; font-size: 13px; }
+        .role-limits-grid .header { font-weight: 600; font-size: 12px; color: var(--muted-color); padding-bottom: 6px; border-bottom: 1px solid var(--border-color); }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <aside id="sidebar">
+        <div class="sidebar-logo" onclick="toggleSidebar()">
+            <span class="icon">☰</span>
+            <span class="sidebar-label sidebar-logo-text">SimpleStorage</span>
+        </div>
+        <nav>
+            <a href="dashboard.html" class="nav-link"><span class="icon">📁</span><span class="sidebar-label">My Files</span></a>
+            <a href="index.html" class="nav-link"><span class="icon">📰</span><span class="sidebar-label">Posts</span></a>
+            <a href="chat.html" class="nav-link"><span class="icon">💬</span><span class="sidebar-label">Community Chat</span></a>
+            <a href="profile.html" class="nav-link"><span class="icon">👤</span><span class="sidebar-label">My Profile</span></a>
+            <a href="admin.html" class="nav-link active hidden admin-only"><span class="icon">🛡</span><span class="sidebar-label">Admin Panel</span></a>
+            <a href="report.html" class="nav-link"><span class="icon">📊</span><span class="sidebar-label">Báo cáo</span></a>
+        </nav>
+        <div class="sidebar-footer">
+            <button onclick="toggleTheme()" class="nav-link"><span class="icon">🌓</span><span class="sidebar-label">Toggle Mode</span></button>
+            <button id="logoutBtn" onclick="logout()" class="nav-link" style="color:var(--error-color)"><span class="icon">🚪</span><span class="sidebar-label">Logout</span></button>
+        </div>
+    </aside>
+
+    <main>
+        <div class="flex items-center" style="gap:12px;margin-bottom:24px;">
+            <button class="mobile-menu-btn" onclick="toggleSidebar()">☰</button>
+            <h2 style="margin:0;">🛡 Admin Panel</h2>
+        </div>
+
+        <!-- System Stats -->
+        <p class="section-title">System Monitor</p>
+        <div class="stat-grid" id="statsGrid">
+            <div class="stat-card">
+                <div class="stat-label">CPU Load</div>
+                <div class="stat-value" id="cpu">—</div>
+                <div class="progress"><div class="progress-bar" id="cpuBar" style="width:0%"></div></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">RAM Usage</div>
+                <div class="stat-value" id="ram">—</div>
+                <div class="progress"><div class="progress-bar" id="ramBar" style="width:0%;background:#16a34a;"></div></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Disk Usage</div>
+                <div class="stat-value" id="disk">—</div>
+                <div class="progress"><div class="progress-bar" id="diskBar" style="width:0%;background:#d97706;"></div></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Platform</div>
+                <div class="stat-value" id="platform" style="font-size:0.82rem;line-height:1.4;margin-top:4px;">—</div>
+            </div>
+        </div>
+
+        <!-- Role-Based Limits -->
+        <div class="card">
+            <div class="flex justify-between items-center" style="margin-bottom:14px;">
+                <p class="section-title" style="margin:0;">Role-Based Limits</p>
+                <button class="btn btn-primary btn-sm" onclick="applyAllLimits()">Apply All</button>
+            </div>
+            <div class="role-limits-grid">
+                <div class="header">Role</div>
+                <div class="header">Max Upload (MB)</div>
+                <div class="header">Bandwidth (MB/s)</div>
+                <div class="header">Storage Quota (GB)</div>
+            </div>
+            <div id="roleLimitRows"></div>
+        </div>
+
+        <!-- Guest Approval -->
+        <div class="card">
+            <p class="section-title">Pending Approvals</p>
+            <div id="pendingTable"></div>
+        </div>
+
+        <!-- Users Management -->
+        <div class="card">
+            <p class="section-title">User Management</p>
+            <div id="userTable"></div>
+        </div>
+
+        <!-- Logs -->
+        <div class="card">
+            <div class="flex justify-between items-center" style="margin-bottom:12px;">
+                <p class="section-title" style="margin:0;">Recent Logs</p>
+                <button class="btn btn-sm" onclick="loadLogs()">↺ Refresh</button>
+            </div>
+            <div id="logList" style="max-height:280px;overflow-y:auto;border:1px solid var(--border-color);border-radius:6px;"></div>
+        </div>
+
+        <!-- Maintenance -->
+        <div class="card" style="margin-bottom:0;">
+            <p class="section-title">System Maintenance</p>
+            <div class="flex items-center gap-3">
+                <button class="btn" onclick="runMigration()">🛠 Migrate File Slugs</button>
+                <span class="text-muted" style="font-size:12px;">Updates legacy filenames with extensions to clean extension-free slugs.</span>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script src="app.js?v=3"></script>
+<script>
+    async function runMigration() {
+        const confirmed = await showConfirmDialog('Run Migration', 'Run migration? This will strip extensions from all storedName entries in the database to enable clean URLs.', 'Run', false);
+        if (!confirmed) return;
+        const res = await fetch(`${API_URL}/admin/migrate-slugs`, {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+        });
+        const data = await res.json();
+        showToast(data.message, res.ok ? 'success' : 'error');
+    }
+    let roleLimitsData = [];
+
+    async function loadStats() {
+        const res = await fetch(`${API_URL}/admin/stats`, {
+            headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+        });
+        if (!res.ok) return showToast('Cannot load stats', 'error');
+        const d = await res.json();
+        const cpu = parseFloat(d.cpu);
+        document.getElementById('cpu').textContent = cpu.toFixed(1) + '%';
+        document.getElementById('cpuBar').style.width = Math.min(cpu, 100) + '%';
+        const ramPct = Math.round((parseFloat(d.ramUsed) / parseFloat(d.ramMax)) * 100);
+        document.getElementById('ram').textContent = `${d.ramUsed}/${d.ramMax} MB`;
+        document.getElementById('ramBar').style.width = ramPct + '%';
+        const diskPct = Math.round((parseFloat(d.diskUsed) / parseFloat(d.diskTotal)) * 100);
+        document.getElementById('disk').textContent = `${d.diskUsed}/${d.diskTotal} GB`;
+        document.getElementById('diskBar').style.width = diskPct + '%';
+        document.getElementById('platform').textContent = d.platform || '—';
+    }
+
+    async function loadRoleLimits() {
+        const res = await fetch(`${API_URL}/admin/role-limits`, {
+            headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+        });
+        roleLimitsData = await res.json();
+        const container = document.getElementById('roleLimitRows');
+        container.innerHTML = '';
+        roleLimitsData.forEach(r => {
+            const row = document.createElement('div');
+            row.className = 'role-limits-grid';
+            row.style.cssText = 'padding:10px 0;border-bottom:1px solid var(--border-color);';
+            row.innerHTML = `
+                <span style="font-weight:500;text-transform:capitalize;">${r.name}</span>
+                <input type="number" id="sz_${r.name}" class="input-field" style="margin:0;padding:6px 10px;"
+                    value="${r.maxFileSizeMb}" min="1">
+                <input type="number" id="bw_${r.name}" class="input-field" style="margin:0;padding:6px 10px;"
+                    value="${r.bandwidthLimitMbs}" min="1">
+                <input type="number" id="sq_${r.name}" class="input-field" style="margin:0;padding:6px 10px;"
+                    value="${r.storageQuotaGb}" min="1">
+            `;
+            container.appendChild(row);
+        });
+    }
+
+    async function applyAllLimits() {
+        let ok = true;
+        for (const r of roleLimitsData) {
+            const body = {
+                maxFileSizeMb: parseInt(document.getElementById('sz_' + r.name).value),
+                bandwidthLimitMbs: parseInt(document.getElementById('bw_' + r.name).value),
+                storageQuotaGb: parseInt(document.getElementById('sq_' + r.name).value),
+            };
+            const res = await fetch(`${API_URL}/admin/role-limits/${r.name}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+                body: JSON.stringify(body)
+            });
+            if (!res.ok) ok = false;
+        }
+        showToast(ok ? 'All limits applied!' : 'Some updates failed', ok ? 'success' : 'error');
+        loadRoleLimits();
+    }
+
+    const roles = ['admin', 'user', 'guest'];
+
+    async function loadUsers() {
+        const res = await fetch(`${API_URL}/admin/users`, {
+            headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+        });
+        const users = await res.json();
+        
+        // Render Users List
+        const tbl = document.getElementById('userTable');
+        tbl.innerHTML = `<div style="display:grid;grid-template-columns:1fr 130px 120px;gap:8px;font-size:12px;
+            padding:8px 4px;border-bottom:1px solid var(--border-color);font-weight:600;color:var(--muted-color);">
+            <span>Username</span><span>Role</span><span>Actions</span>
+        </div>`;
+        
+        // Render Pending Approvals List
+        const pendingTbl = document.getElementById('pendingTable');
+        pendingTbl.innerHTML = `<div style="display:grid;grid-template-columns:1fr 130px 120px;gap:8px;font-size:12px;
+            padding:8px 4px;border-bottom:1px solid var(--border-color);font-weight:600;color:var(--muted-color);">
+            <span>Username</span><span>Registered</span><span>Actions</span>
+        </div>`;
+        let pendingCount = 0;
+
+        users.forEach(u => {
+            if (u.role === 'guest') {
+                pendingCount++;
+                const row = document.createElement('div');
+                row.style.cssText = 'display:grid;grid-template-columns:1fr 130px 120px;gap:8px;font-size:13px;padding:8px 4px;border-bottom:1px solid var(--border-color);align-items:center;';
+                row.innerHTML = `
+                    <span>${u.username}</span>
+                    <span class="text-muted">${new Date(u.createdAt).toLocaleDateString()}</span>
+                    <div class="flex gap-2">
+                        <button class="btn btn-sm btn-primary" onclick="approveUser(${u.id}, '${u.username}')">Approve</button>
+                    </div>
+                `;
+                pendingTbl.appendChild(row);
+            } else {
+                const row = document.createElement('div');
+                row.style.cssText = 'display:grid;grid-template-columns:1fr 130px 120px;gap:8px;font-size:13px;padding:8px 4px;border-bottom:1px solid var(--border-color);align-items:center;';
+                const opts = roles.map(r => `<option value="${r}"${r===u.role?' selected':''}>${r}</option>`).join('');
+                row.innerHTML = `
+                    <span>${u.username}</span>
+                    <select id="role_${u.id}" class="input-field" style="margin:0;padding:4px 8px;font-size:12px;">${opts}</select>
+                    <div class="flex gap-2">
+                        <button class="btn btn-sm" onclick="saveRole(${u.id})">Save</button>
+                        <button class="btn btn-sm btn-danger" onclick="deleteUser(${u.id}, '${u.username}')">Delete</button>
+                    </div>
+                `;
+                tbl.appendChild(row);
+            }
+        });
+        
+        if (pendingCount === 0) {
+            pendingTbl.innerHTML += '<p class="text-muted" style="padding:12px;font-size:13px;">No users pending approval.</p>';
+        }
+    }
+
+    async function approveUser(id, name) {
+        const confirmed = await showConfirmDialog('Approve User', `Approve ${name} to become 'user'?\nThis will grant them standard access privileges.`, 'Approve', false);
+        if (!confirmed) return;
+        const res = await fetch(`${API_URL}/admin/users/${id}/role`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+            body: JSON.stringify({ role: 'user' })
+        });
+        showToast(await res.text(), res.ok ? 'success' : 'error');
+        if (res.ok) loadUsers();
+    }
+
+    async function saveRole(id) {
+        const role = document.getElementById('role_' + id).value;
+        const res = await fetch(`${API_URL}/admin/users/${id}/role`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+            body: JSON.stringify({ role })
+        });
+        showToast(await res.text(), res.ok ? 'success' : 'error');
+        if (res.ok) loadUsers();
+    }
+
+    async function deleteUser(id, name) {
+        const confirmed = await showConfirmDialog('Delete User', `Delete user "${name}"? This cannot be undone.`, 'Delete', true);
+        if (!confirmed) return;
+        const res = await fetch(`${API_URL}/admin/users/${id}`, {
+            method: 'DELETE',
+            headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+        });
+        showToast(await res.text(), res.ok ? 'success' : 'error');
+        if (res.ok) loadUsers();
+    }
+
+    async function loadLogs() {
+        const res = await fetch(`${API_URL}/admin/logs`, {
+            headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+        });
+        const logs = await res.json();
+        const list = document.getElementById('logList');
+        if (!logs.length) { list.innerHTML = '<p class="text-muted" style="padding:12px;">No logs.</p>'; return; }
+        list.innerHTML = '';
+        logs.forEach(l => {
+            const row = document.createElement('div');
+            row.className = 'log-row';
+            row.innerHTML = `<span class="text-muted" style="min-width:130px;">${new Date(l.createdAt).toLocaleString()}</span>
+                <span style="color:var(--primary-color);min-width:90px;">${l.user?.username || 'system'}</span>
+                <span>${l.message}</span>`;
+            list.appendChild(row);
+        });
+    }
+
+    loadStats();
+    loadRoleLimits();
+    loadUsers();
+    loadLogs();
+    setInterval(loadStats, 10000);
+</script>
+</body>
+</html>

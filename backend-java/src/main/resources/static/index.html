@@ -1,0 +1,201 @@
+ <!-- Bảng tin đăng các thông báo -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Posts | SimpleStorage</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .post-card {
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: 8px; padding: 20px; margin-bottom: 12px;
+            cursor: pointer; transition: border-color 0.15s;
+        }
+        .post-card:hover { border-color: var(--primary-color); }
+        .post-full {
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: 8px; padding: 28px;
+        }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <aside id="sidebar">
+        <div class="sidebar-logo" onclick="toggleSidebar()">
+            <span class="icon">☰</span>
+            <span class="sidebar-label sidebar-logo-text">SimpleStorage</span>
+        </div>
+        <nav>
+            <a href="dashboard.html" class="nav-link"><span class="icon">📁</span><span class="sidebar-label">My Files</span></a>
+            <a href="index.html" class="nav-link active"><span class="icon">📰</span><span class="sidebar-label">Posts</span></a>
+            <a href="chat.html" class="nav-link"><span class="icon">💬</span><span class="sidebar-label">Community Chat</span></a>
+            <a href="profile.html" class="nav-link"><span class="icon">👤</span><span class="sidebar-label">My Profile</span></a>
+            <a href="admin.html" class="nav-link hidden admin-only"><span class="icon">🛡</span><span class="sidebar-label">Admin Panel</span></a>
+            <a href="report.html" class="nav-link"><span class="icon">📊</span><span class="sidebar-label">Báo cáo</span></a>
+        </nav>
+        <div class="sidebar-footer">
+            <button onclick="toggleTheme()" class="nav-link"><span class="icon">🌓</span><span class="sidebar-label">Toggle Mode</span></button>
+            <button id="logoutBtn" onclick="logout()" class="nav-link logout-only" style="color:var(--error-color)"><span class="icon">🚪</span><span class="sidebar-label">Logout</span></button>
+        </div>
+    </aside>
+
+    <main>
+        <!-- Auth header for guests -->
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-bottom:20px;" id="guestHeader">
+            <a href="login.html" class="btn guest-only">Login</a>
+            <a href="register.html" class="btn btn-primary guest-only">Register</a>
+        </div>
+        <!-- List view -->
+        <div id="listView">
+            <div class="flex items-center" style="gap:12px;margin-bottom:20px;">
+                <button class="mobile-menu-btn" onclick="toggleSidebar()">☰</button>
+                <h2 style="flex:1;">📰 Posts</h2>
+                <button class="btn btn-primary hidden admin-only" onclick="showCreateForm()">+ New Post</button>
+            </div>
+
+            <!-- Admin create form -->
+            <div id="createForm" class="card hidden">
+                <h3 style="margin-bottom:14px;">New Post</h3>
+                <input type="text" id="postTitle" class="input-field" placeholder="Title...">
+                <textarea id="postContent" class="input-field" rows="6" placeholder="Write your post..."></textarea>
+                <div class="flex gap-2">
+                    <button class="btn btn-primary" onclick="submitPost()">Publish</button>
+                    <button class="btn" onclick="hideCreateForm()">Cancel</button>
+                </div>
+            </div>
+
+            <div id="postList"></div>
+        </div>
+
+        <!-- Full post view -->
+        <div id="fullView" class="hidden">
+            <button class="btn" onclick="backToList()" style="margin-bottom:20px;">← Back to Posts</button>
+            <div class="post-full">
+                <h1 id="fullTitle" style="margin-bottom:8px;font-size:1.4rem;"></h1>
+                <p class="text-muted" style="font-size:0.85rem;margin-bottom:20px;" id="fullMeta"></p>
+                <div id="fullContent" style="white-space:pre-wrap;line-height:1.7;"></div>
+                <div style="margin-top:20px;" id="fullDeleteBtn"></div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script src="app.js?v=3"></script>
+<script>
+    let allPosts = [];
+
+    async function loadPosts() {
+        try {
+            const res = await fetch(`${API_URL}/posts`);
+            if (!res.ok) throw new Error('Response not ok');
+            allPosts = await res.json();
+            renderPostList();
+        } catch (err) {
+            console.error('Failed to load posts:', err);
+            document.getElementById('postList').innerHTML = 
+                `<p style="color:var(--error-color);">❌ Cannot connect to server at: ${API_URL}</p>`;
+        }
+    }
+
+    function renderPostList() {
+        const list = document.getElementById('postList');
+        if (!allPosts.length) { list.innerHTML = '<p class="text-muted">No posts yet.</p>'; return; }
+        list.innerHTML = '';
+        allPosts.forEach(p => {
+            const preview = p.content.length > 200 ? p.content.slice(0, 200) + '…' : p.content;
+            const card = document.createElement('div');
+            card.className = 'post-card';
+            card.innerHTML = `
+                <h3 style="margin-bottom:6px;font-size:1rem;">${p.title}</h3>
+                <p class="text-muted" style="font-size:0.81rem;margin-bottom:10px;">
+                    By <strong>${p.author?.username || 'Admin'}</strong> · ${new Date(p.createdAt).toLocaleDateString()}
+                </p>
+                <p style="font-size:0.9rem;color:var(--muted-color);">${preview}</p>
+            `;
+            card.onclick = () => showFullPost(p);
+            list.appendChild(card);
+        });
+    }
+
+    function showFullPost(p) {
+        document.getElementById('listView').classList.add('hidden');
+        document.getElementById('fullView').classList.remove('hidden');
+        document.getElementById('fullTitle').textContent = p.title;
+        document.getElementById('fullMeta').textContent = `By ${p.author?.username || 'Admin'} · ${new Date(p.createdAt).toLocaleDateString()}`;
+        
+        // Parse content for links and embeds
+        let contentHtml = escapeHtml(p.content);
+        
+        // Embed YouTube links
+        const ytRegex = /(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/g;
+        contentHtml = contentHtml.replace(ytRegex, (match, id) => {
+            return `<div style="margin: 15px 0;"><iframe width="100%" height="315" src="https://www.youtube.com/embed/${id}" frameborder="0" allowfullscreen></iframe></div>`;
+        });
+        
+        // Convert other URLs to clickable links
+        const urlRegex = /(https?:\/\/[^\s<]+)/g;
+        contentHtml = contentHtml.replace(urlRegex, (url) => {
+            // Skip if already inside an iframe src (YouTube)
+            if (url.includes('youtube.com/embed/')) return url;
+            return `<a href="${url}" target="_blank" style="color:var(--primary-color);text-decoration:underline;">${url}</a>`;
+        });
+
+        const contentEl = document.getElementById('fullContent');
+        contentEl.innerHTML = contentHtml;
+        
+        const del = document.getElementById('fullDeleteBtn');
+        if (state.user?.role === 'admin') {
+            del.innerHTML = `<button class="btn btn-danger" onclick="deletePost(${p.id})">🗑 Delete Post</button>`;
+        } else del.innerHTML = '';
+    }
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    function backToList() {
+        document.getElementById('fullView').classList.add('hidden');
+        document.getElementById('listView').classList.remove('hidden');
+    }
+
+    function showCreateForm() { document.getElementById('createForm').classList.remove('hidden'); }
+    function hideCreateForm() { document.getElementById('createForm').classList.add('hidden'); }
+
+    async function submitPost() {
+        const title = document.getElementById('postTitle').value.trim();
+        const content = document.getElementById('postContent').value.trim();
+        if (!title || !content) return showToast('Fill in title and content', 'error');
+        const res = await fetch(`${API_URL}/posts`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+            body: JSON.stringify({ title, content })
+        });
+        if (res.ok) {
+            hideCreateForm();
+            document.getElementById('postTitle').value = '';
+            document.getElementById('postContent').value = '';
+            showToast('Post published!', 'success');
+            loadPosts();
+        }
+    }
+
+    async function deletePost(id) {
+        const confirmed = await showConfirmDialog('Delete Post', 'Delete this post permanently?', 'Delete', true);
+        if (!confirmed) return;
+        await fetch(`${API_URL}/posts/${id}`, {
+            method: 'DELETE',
+            headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+        });
+        backToList();
+        loadPosts();
+    }
+
+    loadPosts();
+</script>
+</body>
+</html>

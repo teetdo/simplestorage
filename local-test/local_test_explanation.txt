@@ -1,0 +1,105 @@
+TÀI LIỆU GIẢI THÍCH CHI TIẾT DỰ ÁN SIMPLESTORAGE (LOCAL TEST)
+
+Dự án này là một phiên bản chạy thử nghiệm nội bộ (Local Test) của hệ thống lưu trữ SimpleStorage. Nó cung cấp một máy chủ backend tối giản (sử dụng Spring Boot) và một giao diện frontend HTML/JS để tải lên, xem và tải xuống các tệp tin lưu trực tiếp trên ổ cứng máy tính.
+
+Dưới đây là giải thích chi tiết chức năng và từng dòng code của các file cấu thành dự án.
+
+================================================================================
+1. FILE: pom.xml
+Vị trí: \local-test\pom.xml
+Chức năng: Đây là file cấu hình của Maven, công cụ quản lý dự án và thư viện cho Java. File này khai báo các thông tin cơ bản của dự án và các thư viện (dependencies) mà dự án cần để chạy.
+
+Giải thích code chi tiết:
+- Dòng 1-10: Các thẻ cơ bản khai báo phiên bản XML và thông tin định danh của dự án (groupId: com.localtest, artifactId: local-test, version: 1.0.0).
+- Dòng 11-16 (<parent>): Khai báo dự án này kế thừa từ 'spring-boot-starter-parent' phiên bản 3.2.5. Điều này giúp dự án tự động quản lý phiên bản tương thích cho các thư viện Spring khác.
+- Dòng 18-20 (<properties>): Chỉ định phiên bản Java được sử dụng là Java 17.
+- Dòng 22-27 (<dependencies>): Phần quan trọng nhất, khai báo thư viện 'spring-boot-starter-web'. Thư viện này chứa mọi thứ cần thiết để tạo một ứng dụng web (bao gồm máy chủ Tomcat nhúng, cấu hình REST API, v.v.). Nhờ nó mà ta không cần tự cài đặt server phức tạp.
+- Dòng 29-36 (<build>): Khai báo plugin 'spring-boot-maven-plugin'. Plugin này hỗ trợ đóng gói ứng dụng thành một file .jar duy nhất có thể chạy trực tiếp, hoặc cho phép chạy ứng dụng qua lệnh Maven (mvn spring-boot:run).
+
+================================================================================
+2. FILE: start.bat
+Vị trí: \local-test\start.bat
+Chức năng: Đây là một script (tập lệnh) chạy trên hệ điều hành Windows. Nó giúp tự động hóa quá trình khởi động server và mở trình duyệt web chỉ bằng một cú đúp chuột, giúp người lập trình không phải gõ lệnh thủ công mỗi lần kiểm thử.
+
+Giải thích code chi tiết:
+- Dòng 1 (@echo off): Ẩn các lệnh đang chạy để màn hình console trông gọn gàng hơn, chỉ hiện kết quả.
+- Dòng 2: In ra dòng chữ "Starting SimpleStorage Local Test...".
+- Dòng 3 (cd /d "%~dp0"): Chuyển thư mục làm việc hiện tại về chính thư mục chứa file start.bat này.
+- Dòng 5-6 (if not exist "uploads" mkdir "uploads"): Kiểm tra xem thư mục tên là "uploads" đã tồn tại chưa. Nếu chưa, tự động tạo nó. Thư mục này dùng để chứa các file sẽ được upload lên.
+- Dòng 8-9 (start http://localhost:8081): Tự động mở trình duyệt web mặc định của hệ điều hành và truy cập vào địa chỉ của server (cổng 8081).
+- Dòng 11-12 (..\backend-java\mvnw.cmd spring-boot:run): Gọi công cụ Maven Wrapper (nằm ở thư mục backend-java) để biên dịch và chạy ứng dụng Spring Boot.
+- Dòng 13 (pause): Dừng màn hình console lại để nếu có lỗi xảy ra, cửa sổ sẽ không bị tắt ngay lập tức, giúp ta đọc được lỗi.
+
+================================================================================
+3. FILE: LocalTestApp.java
+Vị trí: \local-test\src\main\java\com\localtest\LocalTestApp.java
+Chức năng: Đây là phần lõi Backend của ứng dụng. Nó định nghĩa các API (các điểm cuối giao tiếp) để giao diện web có thể gọi lên server để thực hiện các thao tác: Tải file lên (Upload), Lấy danh sách file (List), và Tải file về (Download).
+
+Giải thích code chi tiết:
+- Dòng 23 (@SpringBootApplication): Annotation quan trọng đánh dấu đây là file chạy chính của ứng dụng Spring Boot.
+- Dòng 24 (@RestController): Đánh dấu class này là một Controller xử lý các HTTP request và trả về dữ liệu (thường là JSON), thay vì trả về giao diện (view).
+- Dòng 25 (@RequestMapping("/api")): Chỉ định rằng mọi API trong class này sẽ bắt đầu với đường dẫn "/api" (ví dụ: localhost:8081/api/upload).
+- Dòng 28-29 (@Value("${file.upload-dir:uploads}")): Tiêm (inject) giá trị cấu hình vào biến 'uploadDir'. Nếu không có cấu hình cụ thể, nó sẽ mặc định gán là chuỗi "uploads".
+
+* Hàm main (Dòng 31-33): Điểm bắt đầu (Entry point) khởi chạy toàn bộ ứng dụng Spring Boot.
+
+* API Upload File (Dòng 35-51):
+- Dòng 35 (@PostMapping("/upload")): Lắng nghe các yêu cầu POST tới đường dẫn /api/upload.
+- Dòng 36: Nhận một đối tượng 'MultipartFile' tên là "file" từ client gửi lên.
+- Dòng 38-41: Kiểm tra xem thư mục 'uploads' đã có chưa, nếu chưa thì dùng Files.createDirectories để tạo.
+- Dòng 43-44: Làm sạch tên file (chống lỗi đường dẫn) và tạo đường dẫn đích (targetLocation) là sự kết hợp giữa thư mục upload và tên file.
+- Dòng 45 (Files.copy): Sao chép dữ liệu từ luồng (stream) của file tải lên vào vị trí đích trên ổ cứng. 'REPLACE_EXISTING' nghĩa là nếu file đã có, nó sẽ ghi đè.
+- Dòng 47-50: Trả về HTTP 200 OK nếu thành công, hoặc HTTP 500 (Lỗi server) nếu có ngoại lệ (IOException).
+
+* API List Files (Dòng 53-68):
+- Dòng 53 (@GetMapping("/files")): Lắng nghe các yêu cầu GET tới /api/files.
+- Dòng 56-59: Nếu thư mục không tồn tại, trả về một mảng rỗng "[]".
+- Dòng 60-63: Dùng Java NIO 'Files.list' để đọc nội dung thư mục. Lọc lấy những thứ là tệp tin thông thường (không phải thư mục con), sau đó trích xuất tên tệp tin (getFileName().toString()) và gom lại thành một List.
+- Dòng 64: Trả danh sách tên file đó về cho client dưới dạng JSON array.
+
+* API Download File (Dòng 70-87):
+- Dòng 70 (@GetMapping("/download/{fileName:.+}")): Lắng nghe yêu cầu GET tới /api/download/[tên_file]. '{fileName:.+}' giúp giữ lại phần mở rộng (.txt, .jpg...) của tên file.
+- Dòng 73: Lấy đường dẫn tuyệt đối của file trên ổ đĩa.
+- Dòng 74: Tạo một đối tượng Resource từ đường dẫn đó.
+- Dòng 76-80: Nếu file tồn tại, thiết lập Header 'CONTENT_DISPOSITION' với giá trị 'attachment' (chỉ định trình duyệt tải file xuống thay vì mở trực tiếp) và trả nội dung file về. Nếu không, trả về lỗi 404 Not Found.
+
+================================================================================
+4. FILE: index.html
+Vị trí: \local-test\src\main\resources\static\index.html
+Chức năng: Giao diện Frontend duy nhất của ứng dụng. Nó chứa bố cục giao diện (HTML), các quy tắc làm đẹp (CSS) và logic tương tác (Javascript) để hiển thị danh sách file và cho phép người dùng kéo thả upload file. Nằm trong thư mục 'static', Spring Boot sẽ tự động phục vụ file này khi truy cập localhost:8081.
+
+Giải thích code chi tiết:
+
+* Phần CSS (<style> Dòng 7-101):
+- Dòng 10-19 (:root): Định nghĩa các biến CSS cho màu nền, chữ, viền và độ rộng sidebar để tái sử dụng, giúp dễ thay đổi theme sau này.
+- Dòng 24-57 (Sidebar): Tạo menu bên trái màn hình. Dùng 'transition' để tạo hiệu ứng mượt mà khi rê chuột vào thì sidebar mở rộng ra (từ width mini sang full width).
+- Dòng 64-77 (Upload Area): Thiết kế khung 'upload-zone' với viền nét đứt. Dùng giả lớp :hover để đổi màu viền khi chuột (hoặc file) lướt qua, tạo cảm giác có thể tương tác.
+- Dòng 79-83 (Progress): Thiết kế thanh tiến trình tải file. Thanh bên trong (.progress-fill) có width ban đầu là 0% và sẽ tăng dần nhờ Javascript.
+- Dòng 85-100 (File List): Dùng CSS Grid 'grid-template-columns: repeat(auto-fill, minmax(200px, 1fr))' để danh sách file tự động chia cột responsive tùy kích thước màn hình.
+
+* Phần HTML (<body> Dòng 103-140):
+- Dòng 105-115 (<aside>): Cấu trúc của Sidebar chứa logo và các link menu (My Files, Settings, Logout).
+- Dòng 118-121: Header của vùng nội dung chính chứa tiêu đề và nút Upload. Khi bấm nút, nó sẽ kích hoạt input ẩn.
+- Dòng 124-129: Khu vực kéo thả (Drop zone). Chứa một thẻ <input type="file" style="display: none;"> bị ẩn đi. Người dùng thực chất đang tương tác với khối div bao ngoài.
+- Dòng 131-134: Khối HTML hiển thị thanh tiến trình tải lên, ban đầu bị ẩn (display: none).
+- Dòng 137-139 (<div id="fileGrid">): Khối chứa (container) rỗng. Javascript sẽ nhét danh sách file vào đây.
+
+* Phần Javascript (<script> Dòng 142-207):
+- Dòng 143: Khi trang web tải xong, lập tức gọi hàm loadFiles() để lấy danh sách file.
+- Dòng 145-153: Xử lý sự kiện kéo thả (Drag & Drop). Ngăn chặn hành vi mặc định của trình duyệt (mở file ra xem) và thay vào đó lấy danh sách file thả vào (e.dataTransfer.files) để truyền cho hàm handleUpload.
+- Dòng 155-182 (Hàm handleUpload):
+  + Hàm bất đồng bộ (async). Hiển thị thanh tiến trình lên.
+  + Duyệt qua từng file được chọn.
+  + Dùng XMLHttpRequest (XHR) thay vì fetch() vì XHR hỗ trợ sự kiện 'xhr.upload.onprogress'. Sự kiện này cung cấp số byte đã gửi so với tổng byte, từ đó tính ra phần trăm (%) và cập nhật độ rộng cho '.progress-fill'.
+  + Dữ liệu gửi đi được gói trong đối tượng 'FormData'.
+  + Sau khi tải xong tất cả, ẩn thanh tiến trình đi và gọi lại loadFiles() để làm mới danh sách.
+- Dòng 184-197 (Hàm loadFiles):
+  + Gọi fetch('/api/files') tới server để lấy mảng JSON chứa tên file.
+  + Dùng hàm map() để biến mỗi tên file thành một đoạn HTML dạng chuỗi (template literal), trong đó có gắn icon gọi từ hàm getFileIcon và nút Download liên kết tới API tải về. Gắn chuỗi HTML này vào 'fileGrid'.
+- Dòng 199-206 (Hàm getFileIcon):
+  + Cắt lấy phần đuôi file (sau dấu chấm cuối cùng) và chuyển thành chữ thường.
+  + Kiểm tra đuôi file thuộc nhóm nào (ảnh, video, nhạc, tài liệu) để trả về icon biểu tượng cảm xúc (emoji) tương ứng.
+
+================================================================================
+KẾT LUẬN:
+Dự án được cấu trúc theo mô hình Client-Server. Người dùng mở index.html để tương tác giao diện. Khi kéo thả file, JS dùng AJAX gửi file lên LocalTestApp.java. Java sẽ lưu file vào thư mục 'uploads' trên đĩa và trả về kết quả. Khi cần lấy file về, JS gọi API /download/ và Java đọc file từ đĩa gửi lại cho trình duyệt.

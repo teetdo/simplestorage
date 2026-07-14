@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Community Chat | SimpleStorage</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* Override default main padding for chat to use full height */
+        body,
+        html {
+            height: 100%;
+            overflow: hidden;
+        }
+
+        .app-container {
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        main {
+            height: 100vh;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .chat-header {
+            padding: 20px 24px 16px;
+            border-bottom: 1px solid var(--border-color);
+            flex-shrink: 0;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 24px;
+        }
+
+        .chat-footer {
+            padding: 12px 24px 16px;
+            border-top: 1px solid var(--border-color);
+            flex-shrink: 0;
+            background: var(--surface-color);
+        }
+
+        .chat-bubble {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 14px;
+            align-items: flex-end;
+        }
+
+        .chat-bubble.own {
+            flex-direction: row-reverse;
+        }
+
+        .bubble-avatar {
+            width: 30px;
+            min-width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: var(--primary-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .bubble-body {
+            max-width: 65%;
+        }
+
+        .bubble-meta {
+            font-size: 11px;
+            color: var(--muted-color);
+            margin-bottom: 3px;
+        }
+
+        .chat-bubble.own .bubble-meta {
+            text-align: right;
+        }
+
+        .bubble-text {
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: 16px 16px 16px 4px;
+            padding: 8px 12px;
+            font-size: 13px;
+            word-break: break-word;
+            position: relative;
+        }
+
+        .chat-bubble.own .bubble-text {
+            background: var(--primary-color);
+            color: #fff;
+            border-color: transparent;
+            border-radius: 16px 16px 4px 16px;
+        }
+
+        .bubble-actions {
+            opacity: 0;
+            position: absolute;
+            top: -12px;
+            right: 4px;
+            display: flex;
+            gap: 4px;
+            transition: opacity 0.2s;
+            z-index: 10;
+        }
+
+        .bubble-text:hover .bubble-actions {
+            opacity: 1;
+        }
+
+        .action-btn {
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 2px 8px;
+            font-size: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            font-weight: 600;
+        }
+
+        .chat-bubble.own .action-btn {
+            background: #fff;
+            color: #333;
+        }
+        
+        .action-btn.delete { color: var(--error-color); }
+        .action-btn.copy { color: var(--primary-color); }
+
+        .action-btn:hover {
+            transform: translateY(-1px);
+            filter: brightness(0.95);
+        }
+
+        .chat-input-row {
+            display: flex;
+            gap: 8px;
+            align-items: flex-end;
+        }
+
+        #chatInput {
+            flex: 1;
+            margin: 0;
+            resize: none;
+            min-height: 42px;
+            max-height: 120px;
+            overflow-y: auto;
+            padding: 10px 14px;
+            font-size: 14px;
+        }
+
+        #guestWarning {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--muted-color);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-container">
+        <aside id="sidebar">
+            <div class="sidebar-logo" onclick="toggleSidebar()">
+                <span class="icon">☰</span>
+                <span class="sidebar-label sidebar-logo-text">SimpleStorage</span>
+            </div>
+            <nav>
+                <a href="dashboard.html" class="nav-link"><span class="icon">📁</span><span class="sidebar-label">My Files</span></a>
+                <a href="index.html" class="nav-link"><span class="icon">📰</span><span class="sidebar-label">Posts</span></a>
+                <a href="chat.html" class="nav-link active"><span class="icon">💬</span><span class="sidebar-label">Community Chat</span></a>
+                <a href="profile.html" class="nav-link"><span class="icon">👤</span><span class="sidebar-label">My Profile</span></a>
+                <a href="admin.html" class="nav-link hidden admin-only"><span class="icon">🛡</span><span class="sidebar-label">Admin Panel</span></a>
+                <a href="report.html" class="nav-link"><span class="icon">📊</span><span class="sidebar-label">Báo cáo</span></a>
+            </nav>
+            <div class="sidebar-footer">
+                <button onclick="toggleTheme()" class="nav-link"><span class="icon">🌓</span><span class="sidebar-label">Toggle Mode</span></button>
+                <button id="logoutBtn" onclick="logout()" class="nav-link logout-only" style="color:var(--error-color)"><span class="icon">🚪</span><span class="sidebar-label">Logout</span></button>
+            </div>
+        </aside>
+
+        <main>
+            <div class="chat-header" style="display:flex;align-items:center;gap:12px;">
+                <button class="mobile-menu-btn" onclick="toggleSidebar()">☰</button>
+                <h2 style="flex:1;">💬 Community Chat</h2>
+            </div>
+
+            <div class="chat-messages" id="chatMessages">
+                <div id="guestWarning" class="hidden">
+                    <p>🔒 You need at least a <strong>user account</strong> to participate in chat.</p>
+                </div>
+            </div>
+
+            <div class="chat-footer" id="chatFooter" style="display:none;">
+                <div class="chat-input-row">
+                    <textarea id="chatInput" class="input-field" placeholder="Type a message... (Enter to send)"
+                        rows="1"></textarea>
+                    <button class="btn btn-primary" onclick="sendMessage()"
+                        style="padding:10px 18px;height:42px;">Send</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="app.js?v=3"></script>
+    <script>
+        const myUsername = state.user?.username;
+        const myRole = state.user?.role;
+
+        if (myRole === 'guest') {
+            document.getElementById('guestWarning').classList.remove('hidden');
+        } else {
+            document.getElementById('chatFooter').style.display = 'block';
+            loadMessages();
+            setInterval(loadMessages, 500);
+        }
+
+        document.getElementById('chatInput')?.addEventListener('keydown', e => {
+            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+        });
+
+        async function loadMessages() {
+            const res = await fetch(`${API_URL}/chat`, {
+                headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+            });
+            if (!res.ok) { document.getElementById('guestWarning').classList.remove('hidden'); return; }
+            const msgs = await res.json();
+            renderMessages([...msgs].reverse());
+        }
+
+        function renderMessages(msgs) {
+            const container = document.getElementById('chatMessages');
+            const wasAtBottom = container.scrollTop + container.clientHeight >= container.scrollHeight - 60;
+            container.innerHTML = '';
+            msgs.forEach(m => {
+                const isOwn = m.user?.username === myUsername;
+                const canDelete = isOwn || myRole === 'admin';
+                const initial = (m.user?.username || '?')[0].toUpperCase();
+                const bubble = document.createElement('div');
+                bubble.className = 'chat-bubble' + (isOwn ? ' own' : '');
+                bubble.innerHTML = `
+                <div class="bubble-avatar">${initial}</div>
+                <div class="bubble-body">
+                    <div class="bubble-meta">${m.user?.username || 'System'} · ${new Date(m.createdAt).toLocaleTimeString()}</div>
+                    <div class="bubble-text" style="position:relative;">
+                        <div class="bubble-actions">
+                            <button class="action-btn copy" onclick="copyText(this)">📋 Copy</button>
+                            ${canDelete ? `<button class="action-btn delete" onclick="deleteMsg(${m.id})">✕</button>` : ''}
+                        </div>
+                        ${escapeHtml(m.message)}
+                    </div>
+                </div>`;
+                container.appendChild(bubble);
+            });
+            if (wasAtBottom) container.scrollTop = container.scrollHeight;
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const msg = input.value.trim();
+            if (!msg) return;
+            input.value = '';
+            input.style.height = 'auto';
+            await fetch(`${API_URL}/chat`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+                body: JSON.stringify({ message: msg })
+            });
+            loadMessages();
+        }
+
+        async function deleteMsg(id) {
+            const confirmed = await showConfirmDialog('Delete Message', 'Delete this message?', 'Delete', true);
+            if (!confirmed) return;
+            await fetch(`${API_URL}/chat/${id}`, {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+            });
+            loadMessages();
+        }
+
+        async function copyText(btn) {
+            const textToCopy = btn.closest('.bubble-text').innerText.replace(/📋 Copy|✕/g, '').trim();
+            try {
+                await navigator.clipboard.writeText(textToCopy);
+                const oldText = btn.innerHTML;
+                btn.innerHTML = '✅ Copied';
+                setTimeout(() => { btn.innerHTML = oldText; }, 2000);
+            } catch (err) {
+                console.error('Failed to copy!', err);
+            }
+        }
+
+        function escapeHtml(text) {
+            return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+    </script>
+</body>
+
+</html>

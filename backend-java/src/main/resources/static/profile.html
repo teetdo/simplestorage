@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile | SimpleStorage</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .profile-wrapper {
+            max-width: 680px;
+        }
+
+        .profile-card {
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .profile-banner-area {
+            width: 100%;
+            height: 180px;
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(135deg, #6366f1, #ec4899);
+        }
+
+        .profile-banner-area img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .profile-header-row {
+            padding: 0 20px 16px;
+            display: flex;
+            align-items: flex-end;
+            gap: 14px;
+        }
+
+        /* Avatar sits in front, overlapping the bottom of the banner */
+        .profile-avatar-wrap {
+            margin-top: -44px;
+            z-index: 2;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .avatar-circle {
+            width: 88px;
+            height: 88px;
+            border-radius: 50%;
+            border: 4px solid var(--surface-color);
+            background: var(--primary-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            font-weight: 700;
+            color: #fff;
+            overflow: hidden;
+        }
+
+        .avatar-circle img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .profile-info {
+            flex: 1;
+            padding-bottom: 4px;
+            margin-top: 8px;
+        }
+
+        .profile-body {
+            padding: 0 20px 20px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-container">
+        <aside id="sidebar">
+            <div class="sidebar-logo" onclick="toggleSidebar()">
+                <span class="icon">☰</span>
+                <span class="sidebar-label sidebar-logo-text">SimpleStorage</span>
+            </div>
+            <nav>
+                <a href="dashboard.html" class="nav-link"><span class="icon">📁</span><span class="sidebar-label">My Files</span></a>
+                <a href="index.html" class="nav-link"><span class="icon">📰</span><span class="sidebar-label">Posts</span></a>
+                <a href="chat.html" class="nav-link"><span class="icon">💬</span><span class="sidebar-label">Community Chat</span></a>
+                <a href="profile.html" class="nav-link active"><span class="icon">👤</span><span class="sidebar-label">My Profile</span></a>
+                <a href="admin.html" class="nav-link hidden admin-only"><span class="icon">🛡</span><span class="sidebar-label">Admin Panel</span></a>
+                <a href="report.html" class="nav-link"><span class="icon">📊</span><span class="sidebar-label">Báo cáo</span></a>
+            </nav>
+            <div class="sidebar-footer">
+                <button onclick="toggleTheme()" class="nav-link"><span class="icon">🌓</span><span class="sidebar-label">Toggle Mode</span></button>
+                <button id="logoutBtn" onclick="logout()" class="nav-link logout-only" style="color:var(--error-color)"><span class="icon">🚪</span><span class="sidebar-label">Logout</span></button>
+            </div>
+        </aside>
+
+        <main id="profileMain">
+            <div class="profile-wrapper">
+                <div class="flex items-center" style="gap:12px;margin-bottom:14px;">
+                    <button class="mobile-menu-btn" onclick="toggleSidebar()">☰</button>
+                    <h2 id="pageTitle" style="flex:1;">Profile</h2>
+                    <button class="btn btn-sm" onclick="copyLink()">🔗 Copy Public Link</button>
+                </div>
+
+                <!-- Profile Display Card -->
+                <div class="profile-card">
+                    <!-- Banner -->
+                    <div class="profile-banner-area" id="bannerArea"></div>
+
+                    <!-- Avatar + Name row -->
+                    <div class="profile-header-row">
+                        <div class="profile-avatar-wrap">
+                            <div class="avatar-circle" id="avatarEl">?</div>
+                        </div>
+                        <div class="profile-info">
+                            <h2 id="profileUsername" style="font-size:1.1rem;margin-bottom:2px;">Loading...</h2>
+                            <p class="text-muted" id="profileRole" style="font-size:0.82rem;"></p>
+                        </div>
+                    </div>
+
+                    <!-- Bio / Website / Joined -->
+                    <div class="profile-body">
+                        <p id="profileBio" style="white-space:pre-wrap;font-size:0.9rem;"></p>
+                        <a id="profileWebsite"
+                            style="display:none;color:var(--primary-color);font-size:0.88rem;margin-top:6px;display:block;"></a>
+                        <p class="text-muted" id="profileJoined" style="font-size:0.78rem;margin-top:10px;"></p>
+                    </div>
+                </div>
+
+                <!-- Edit Section (own profile, non-guest) -->
+                <div class="card" id="editSection" style="display:none;margin-top:20px;">
+                    <p style="font-weight:600;margin-bottom:16px;">✏️ Edit Profile</p>
+
+                    <label style="font-size:12px;" class="text-muted">Avatar <em>(max 2MB · PNG / JPG /
+                            GIF)</em></label>
+                    <input type="file" id="avatarInput" class="input-field" accept="image/*" style="padding:6px;">
+
+                    <label style="font-size:12px;" class="text-muted">Banner <em>(max 5MB · PNG / JPG /
+                            GIF)</em></label>
+                    <input type="file" id="bannerInput" class="input-field" accept="image/*" style="padding:6px;">
+
+                    <label style="font-size:12px;" class="text-muted">Bio</label>
+                    <textarea id="bioInput" class="input-field" rows="3"
+                        placeholder="Write something about yourself..."></textarea>
+
+                    <label style="font-size:12px;" class="text-muted">Website</label>
+                    <input type="text" id="websiteInput" class="input-field" placeholder="https://example.com">
+
+                    <label style="font-size:12px;" class="text-muted">Profile Page Background Color</label>
+                    <div class="flex items-center gap-2" style="margin-bottom:16px;">
+                        <input type="color" id="bgColorInput" value="#ffffff"
+                            style="width:40px;height:32px;border:1px solid var(--border-color);border-radius:4px;cursor:pointer;padding:0;">
+                        <span class="text-muted" style="font-size:12px;">Applied to profile page background</span>
+                    </div>
+
+                    <button class="btn btn-primary" onclick="saveProfile()">Save Changes</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="app.js?v=3"></script>
+    <script>
+        // Removed hardcoded BACKEND variable to use relative paths
+        const params = new URLSearchParams(window.location.search);
+        const viewUsername = params.get('user') || state.user?.username;
+
+        async function copyLink() {
+            const url = `${window.location.protocol}//${window.location.host}${window.location.pathname}?user=${viewUsername}`;
+            
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(url).then(() => showToast('Public link copied!', 'success'));
+            } else {
+                // Fallback for HTTP: Show a prompt or modal
+                const manual = await showPromptDialog('Copy Link', 'Your browser blocked automatic copy (needs HTTPS). Copy this link manually:', url, 'Link');
+                if (manual) showToast('Link ready!', 'info');
+            }
+        }
+
+        async function loadProfile() {
+            const res = await fetch(`${API_URL}/profile/${viewUsername}`);
+            if (!res.ok) { document.getElementById('profileUsername').textContent = 'User not found'; return; }
+            const d = await res.json();
+
+            document.getElementById('profileUsername').textContent = d.username;
+            document.getElementById('profileRole').textContent = 'Role: ' + d.role;
+            document.getElementById('profileJoined').textContent = 'Joined: ' + new Date(d.createdAt).toLocaleDateString();
+
+            const bioEl = document.getElementById('profileBio');
+            bioEl.textContent = d.bio || '';
+
+            const ws = document.getElementById('profileWebsite');
+            if (d.website) {
+                ws.textContent = d.website;
+                ws.href = d.website.startsWith('http') ? d.website : 'https://' + d.website;
+                ws.style.display = 'block';
+            } else ws.style.display = 'none';
+
+            // Background color on main
+            if (d.profileBgColor) {
+                document.getElementById('profileMain').style.backgroundColor = d.profileBgColor;
+                document.getElementById('bgColorInput').value = d.profileBgColor;
+            }
+
+            // Avatar (avatar is in front, z-index 2)
+            const avatarEl = document.getElementById('avatarEl');
+            if (d.avatarPath) {
+                avatarEl.innerHTML = `<img src="${d.avatarPath}" alt="avatar">`;
+            } else {
+                avatarEl.textContent = (d.username || '?')[0].toUpperCase();
+            }
+
+            // Banner (behind avatar)
+            const bannerArea = document.getElementById('bannerArea');
+            if (d.bannerPath) {
+                bannerArea.innerHTML = `<img src="${d.bannerPath}" alt="banner">`;
+            } else {
+                bannerArea.innerHTML = ''; // falls back to CSS gradient
+            }
+
+            // Show edit section
+            const isOwn = state.user?.username === viewUsername;
+            const canEdit = isOwn && state.user?.role !== 'guest';
+            if (canEdit) {
+                document.getElementById('editSection').style.display = 'block';
+                document.getElementById('bioInput').value = d.bio || '';
+                document.getElementById('websiteInput').value = d.website || '';
+            }
+        }
+
+        async function saveProfile() {
+            const formData = new FormData();
+            formData.append('bio', document.getElementById('bioInput').value);
+            formData.append('website', document.getElementById('websiteInput').value);
+            formData.append('profileBgColor', document.getElementById('bgColorInput').value);
+
+            const avatar = document.getElementById('avatarInput').files[0];
+            const banner = document.getElementById('bannerInput').files[0];
+            if (avatar) formData.append('avatar', avatar);
+            if (banner) formData.append('banner', banner);
+
+            const res = await fetch(`${API_URL}/profile/update`, {
+                method: 'PUT',
+                headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+                body: formData
+            });
+            const text = await res.text();
+            showToast(text, res.ok ? 'success' : 'error');
+            if (res.ok) {
+                document.getElementById('avatarInput').value = '';
+                document.getElementById('bannerInput').value = '';
+                loadProfile();
+            }
+        }
+
+        loadProfile();
+    </script>
+</body>
+
+</html>

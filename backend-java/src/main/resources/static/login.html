@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | SimpleStorage</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="login-page">	
+        <div class="login-card">
+            <div style="text-align:center;margin-bottom:24px;">
+                <a href="index.html" style="text-decoration:none;color:inherit;">
+					<h1 style="font-size:1.3rem;font-weight:600;">SimpleStorage</h1>
+				</a>
+                <p class="text-muted" style="font-size:0.85rem;margin-top:4px;">Sign in to your account</p>
+            </div>
+            <form id="loginForm">
+                <input type="text" id="username" class="input-field" placeholder="Username" required autofocus>
+                <input type="password" id="password" class="input-field" placeholder="Password" required>
+                <div id="errorMessage" class="hidden"
+                    style="color:var(--error-color);font-size:13px;margin-bottom:10px;"></div>
+                <button type="submit" class="btn btn-primary" style="width:100%;">Sign In</button>
+            </form>
+            <div style="text-align:center;margin-top:16px;font-size:13px;display:flex;flex-direction:column;gap:10px;">
+                <div>Don't have an account? <a href="register.html" style="color:var(--primary-color);">Register</a>
+                </div>
+                <button onclick="toggleTheme()" class="btn btn-sm">🌓 Toggle Theme</button>
+            </div>
+        </div>
+    </div>
+    <script src="app.js?v=3"></script>
+</body>
+
+</html>
